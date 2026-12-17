@@ -1,0 +1,21 @@
+{
+  "name": "adnan-data-backend",
+  "version": "1.0.0",
+  "description": "Shared Node.js/TypeScript backend for Adnan Data handling Paystack/Monnify virtual accounts & webhooks and VTPass/ClubKonnect VTU fulfillment.",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}

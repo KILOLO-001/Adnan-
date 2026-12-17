@@ -1,0 +1,6 @@
+{
+  "name": "Adnan Data",
+  "description": "Nigerian VTU and digital services platform for data bundles, airtime, utility bills, exam pins, and automated wallet funding.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

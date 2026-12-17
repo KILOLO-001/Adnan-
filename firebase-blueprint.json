@@ -1,0 +1,258 @@
+{
+  "entities": {
+    "CustomerAccount": {
+      "title": "CustomerAccount",
+      "description": "Adnan Data customer profile, wallet balance in kobo, and dedicated virtual bank account details.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the customer." },
+        "fullName": { "type": "string", "description": "Customer full name." },
+        "email": { "type": "string", "description": "Customer email address." },
+        "phoneNumber": { "type": "string", "description": "Verified Nigerian phone number." },
+        "walletBalanceKobo": { "type": "integer", "description": "Wallet balance in kobo (NGN * 100)." },
+        "totalFundedKobo": { "type": "integer", "description": "Cumulative funded amount in kobo." },
+        "totalSpentKobo": { "type": "integer", "description": "Cumulative spent amount in kobo." },
+        "virtualAccountBank": { "type": "string", "description": "Dedicated virtual account bank name." },
+        "virtualAccountNumber": { "type": "string", "description": "10-digit NUBAN virtual account number." },
+        "virtualAccountName": { "type": "string", "description": "Virtual account holder name." },
+        "virtualAccountProvider": { "type": "string", "enum": ["PAYSTACK", "MONNIFY", "UNASSIGNED"] },
+        "phoneVerified": { "type": "boolean", "description": "Whether the customer's phone number is verified." },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "transactionPinHash": { "type": "string", "description": "SHA-256 hash of 4-digit transaction PIN." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Must be written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "phoneNumber",
+        "walletBalanceKobo",
+        "totalFundedKobo",
+        "totalSpentKobo",
+        "virtualAccountBank",
+        "virtualAccountNumber",
+        "virtualAccountName",
+        "virtualAccountProvider",
+        "phoneVerified",
+        "accountStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CustomerNotification": {
+      "title": "CustomerNotification",
+      "description": "In-app notification for wallet credits, VTU deliveries, and support updates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "notifType": { "type": "string", "enum": ["WALLET", "ORDER", "SYSTEM", "SUPPORT"] },
+        "unread": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "notifType", "unread", "createdAt"]
+    },
+    "VtuTransaction": {
+      "title": "VtuTransaction",
+      "description": "VTU purchase or wallet funding transaction receipt.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reference": { "type": "string" },
+        "category": { "type": "string", "enum": ["DATA", "AIRTIME", "ELECTRICITY", "CABLE_TV", "EXAM_PIN", "EDUCATION", "WALLET_FUNDING"] },
+        "serviceCode": { "type": "string" },
+        "title": { "type": "string" },
+        "beneficiary": { "type": "string" },
+        "provider": { "type": "string", "enum": ["VTPASS", "CLUBKONNECT", "PAYSTACK", "MONNIFY", "INTERNAL"] },
+        "amountKobo": { "type": "integer" },
+        "feeKobo": { "type": "integer" },
+        "balanceBeforeKobo": { "type": "integer" },
+        "balanceAfterKobo": { "type": "integer" },
+        "txType": { "type": "string", "enum": ["DEBIT", "CREDIT"] },
+        "status": { "type": "string", "enum": ["PENDING", "SUCCESS", "FAILED", "REFUNDED"] },
+        "tokenOrPin": { "type": "string" },
+        "receiptNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "reference",
+        "category",
+        "serviceCode",
+        "title",
+        "beneficiary",
+        "provider",
+        "amountKobo",
+        "feeKobo",
+        "balanceBeforeKobo",
+        "balanceAfterKobo",
+        "txType",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WalletLedgerEntry": {
+      "title": "WalletLedgerEntry",
+      "description": "Append-only wallet ledger entry recording credits, debits, and gateway verification.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "reference": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["CREDIT", "DEBIT", "REVERSAL"] },
+        "channel": { "type": "string", "enum": ["BANK_TRANSFER_DVA", "DEBIT_CARD", "USSD", "VTU_PURCHASE", "ADMIN_ADJUSTMENT"] },
+        "gateway": { "type": "string", "enum": ["PAYSTACK", "MONNIFY", "INTERNAL"] },
+        "amountKobo": { "type": "integer" },
+        "balanceBeforeKobo": { "type": "integer" },
+        "balanceAfterKobo": { "type": "integer" },
+        "narration": { "type": "string" },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "reference",
+        "entryType",
+        "channel",
+        "gateway",
+        "amountKobo",
+        "balanceBeforeKobo",
+        "balanceAfterKobo",
+        "narration",
+        "verified",
+        "createdAt"
+      ]
+    },
+    "ServicePlan": {
+      "title": "ServicePlan",
+      "description": "Admin-managed VTU service plan with cost price, selling price, provider, and active flag.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["DATA", "AIRTIME", "ELECTRICITY", "CABLE_TV", "EXAM_PIN", "EDUCATION"] },
+        "networkOrBiller": { "type": "string" },
+        "planCode": { "type": "string" },
+        "name": { "type": "string" },
+        "validity": { "type": "string" },
+        "costPriceKobo": { "type": "integer" },
+        "sellingPriceKobo": { "type": "integer" },
+        "provider": { "type": "string", "enum": ["VTPASS", "CLUBKONNECT"] },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "category",
+        "networkOrBiller",
+        "planCode",
+        "name",
+        "validity",
+        "costPriceKobo",
+        "sellingPriceKobo",
+        "provider",
+        "active",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "ServiceProviderConfig": {
+      "title": "ServiceProviderConfig",
+      "description": "VTU or payment gateway provider status managed by administrators.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "enum": ["VTPASS", "CLUBKONNECT", "PAYSTACK", "MONNIFY"] },
+        "displayName": { "type": "string" },
+        "category": { "type": "string", "enum": ["VTU", "PAYMENT_GATEWAY"] },
+        "active": { "type": "boolean" },
+        "priority": { "type": "integer" },
+        "healthStatus": { "type": "string", "enum": ["OPERATIONAL", "DEGRADED", "MAINTENANCE"] },
+        "webhookEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "displayName", "category", "active", "priority", "healthStatus", "webhookEnabled", "updatedAt"]
+    },
+    "SupportComplaint": {
+      "title": "SupportComplaint",
+      "description": "Customer complaint or dispute ticket.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "transactionRef": { "type": "string" },
+        "subject": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "IN_REVIEW", "RESOLVED"] },
+        "adminReply": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "customerEmail", "transactionRef", "subject", "description", "status", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Audit log of administrative actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string" },
+        "actorEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetPath": { "type": "string" },
+        "details": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorEmail", "action", "targetPath", "details", "createdAt"]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Authorized Adnan Data administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "OPERATOR"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/CustomerAccount" },
+      "description": "Customer account, wallet balance, and dedicated virtual bank account."
+    },
+    "/users/{userId}/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/CustomerNotification" },
+      "description": "User-scoped notifications."
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/VtuTransaction" },
+      "description": "All VTU purchases and wallet funding receipts, filtered by userId for customers."
+    },
+    "/wallet_ledger/{ledgerId}": {
+      "schema": { "$ref": "#/entities/WalletLedgerEntry" },
+      "description": "Immutable wallet ledger entries."
+    },
+    "/service_catalog/{planId}": {
+      "schema": { "$ref": "#/entities/ServicePlan" },
+      "description": "Service plans and selling prices managed by admins."
+    },
+    "/service_providers/{providerId}": {
+      "schema": { "$ref": "#/entities/ServiceProviderConfig" },
+      "description": "VTU and payment gateway provider statuses."
+    },
+    "/complaints/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportComplaint" },
+      "description": "Customer complaints and dispute resolution tickets."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Administrator audit logs."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Administrator role registry."
+    }
+  }
+}

@@ -1,0 +1,376 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         'email' in request.auth.token &&
+         request.auth.token.email == 'issmusa1@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCustomerAccount(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.phoneNumber is string && data.phoneNumber.size() <= 20 &&
+             data.walletBalanceKobo is int && data.walletBalanceKobo >= 0 && data.walletBalanceKobo <= 1000000000 &&
+             data.totalFundedKobo is int && data.totalFundedKobo >= 0 && data.totalFundedKobo <= 2000000000 &&
+             data.totalSpentKobo is int && data.totalSpentKobo >= 0 && data.totalSpentKobo <= 2000000000 &&
+             data.virtualAccountBank is string && data.virtualAccountBank.size() <= 60 &&
+             data.virtualAccountNumber is string && data.virtualAccountNumber.size() <= 20 &&
+             data.virtualAccountName is string && data.virtualAccountName.size() <= 80 &&
+             data.virtualAccountProvider in ['PAYSTACK', 'MONNIFY', 'UNASSIGNED'] &&
+             data.phoneVerified is bool &&
+             data.accountStatus in ['ACTIVE', 'SUSPENDED'] &&
+             (!('transactionPinHash' in data) || (data.transactionPinHash is string && data.transactionPinHash.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 300 &&
+             data.notifType in ['WALLET', 'ORDER', 'SYSTEM', 'SUPPORT'] &&
+             data.unread is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.reference is string && data.reference.size() >= 4 && data.reference.size() <= 64 &&
+             data.category in ['DATA', 'AIRTIME', 'ELECTRICITY', 'CABLE_TV', 'EXAM_PIN', 'EDUCATION', 'WALLET_FUNDING'] &&
+             data.serviceCode is string && data.serviceCode.size() >= 2 && data.serviceCode.size() <= 40 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 100 &&
+             data.beneficiary is string && data.beneficiary.size() <= 80 &&
+             data.provider in ['VTPASS', 'CLUBKONNECT', 'PAYSTACK', 'MONNIFY', 'INTERNAL'] &&
+             data.amountKobo is int && data.amountKobo > 0 && data.amountKobo <= 500000000 &&
+             data.feeKobo is int && data.feeKobo >= 0 && data.feeKobo <= 5000000 &&
+             data.balanceBeforeKobo is int && data.balanceBeforeKobo >= 0 &&
+             data.balanceAfterKobo is int && data.balanceAfterKobo >= 0 &&
+             data.txType in ['DEBIT', 'CREDIT'] &&
+             data.status in ['PENDING', 'SUCCESS', 'FAILED', 'REFUNDED'] &&
+             (!('tokenOrPin' in data) || (data.tokenOrPin is string && data.tokenOrPin.size() <= 120)) &&
+             (!('receiptNote' in data) || (data.receiptNote is string && data.receiptNote.size() <= 200)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidWalletLedger(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.reference is string && data.reference.size() >= 4 && data.reference.size() <= 64 &&
+             data.entryType in ['CREDIT', 'DEBIT', 'REVERSAL'] &&
+             data.channel in ['BANK_TRANSFER_DVA', 'DEBIT_CARD', 'USSD', 'VTU_PURCHASE', 'ADMIN_ADJUSTMENT'] &&
+             data.gateway in ['PAYSTACK', 'MONNIFY', 'INTERNAL'] &&
+             data.amountKobo is int && data.amountKobo > 0 && data.amountKobo <= 500000000 &&
+             data.balanceBeforeKobo is int && data.balanceBeforeKobo >= 0 &&
+             data.balanceAfterKobo is int && data.balanceAfterKobo >= 0 &&
+             data.narration is string && data.narration.size() >= 2 && data.narration.size() <= 160 &&
+             data.verified is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidCatalogPlan(data) {
+      return data.category in ['DATA', 'AIRTIME', 'ELECTRICITY', 'CABLE_TV', 'EXAM_PIN', 'EDUCATION'] &&
+             data.networkOrBiller is string && data.networkOrBiller.size() >= 2 && data.networkOrBiller.size() <= 40 &&
+             data.planCode is string && data.planCode.size() >= 2 && data.planCode.size() <= 50 &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.validity is string && data.validity.size() >= 1 && data.validity.size() <= 40 &&
+             data.costPriceKobo is int && data.costPriceKobo >= 0 && data.costPriceKobo <= 500000000 &&
+             data.sellingPriceKobo is int && data.sellingPriceKobo > 0 && data.sellingPriceKobo <= 500000000 &&
+             data.provider in ['VTPASS', 'CLUBKONNECT'] &&
+             data.active is bool &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidServiceProvider(data) {
+      return data.code in ['VTPASS', 'CLUBKONNECT', 'PAYSTACK', 'MONNIFY'] &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             data.category in ['VTU', 'PAYMENT_GATEWAY'] &&
+             data.active is bool &&
+             data.priority is int && data.priority >= 1 && data.priority <= 10 &&
+             data.healthStatus in ['OPERATIONAL', 'DEGRADED', 'MAINTENANCE'] &&
+             data.webhookEnabled is bool &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidComplaint(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 120 &&
+             data.transactionRef is string && data.transactionRef.size() <= 64 &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 100 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 500 &&
+             data.status in ['OPEN', 'IN_REVIEW', 'RESOLVED'] &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAuditLog(data) {
+      return data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 &&
+             data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 120 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+             data.targetPath is string && data.targetPath.size() >= 1 && data.targetPath.size() <= 160 &&
+             data.details is string && data.details.size() >= 2 && data.details.size() <= 300 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdminMember(data) {
+      return data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 120 &&
+             data.role in ['SUPER_ADMIN', 'OPERATOR'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == userId &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       incoming().walletBalanceKobo == 0 &&
+                       incoming().totalFundedKobo == 0 &&
+                       incoming().totalSpentKobo == 0 &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'email', 'phoneNumber',
+                         'walletBalanceKobo', 'totalFundedKobo', 'totalSpentKobo',
+                         'virtualAccountBank', 'virtualAccountNumber', 'virtualAccountName',
+                         'virtualAccountProvider', 'phoneVerified', 'accountStatus',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'phoneNumber',
+                         'walletBalanceKobo', 'totalFundedKobo', 'totalSpentKobo',
+                         'virtualAccountBank', 'virtualAccountNumber', 'virtualAccountName',
+                         'virtualAccountProvider', 'phoneVerified', 'accountStatus',
+                         'transactionPinHash', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCustomerAccount(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidCustomerAccount(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         isAdmin() ||
+                         (
+                           isOwner(userId) &&
+                           existing().accountStatus == 'ACTIVE' &&
+                           incoming().accountStatus == existing().accountStatus &&
+                           incoming().totalFundedKobo >= existing().totalFundedKobo &&
+                           incoming().totalSpentKobo >= existing().totalSpentKobo &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'fullName', 'phoneNumber', 'phoneVerified',
+                             'virtualAccountBank', 'virtualAccountNumber', 'virtualAccountName',
+                             'virtualAccountProvider', 'transactionPinHash',
+                             'walletBalanceKobo', 'totalFundedKobo', 'totalSpentKobo', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if false;
+
+      match /notifications/{notifId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(notifId) && (isOwner(userId) || isAdmin());
+        allow list: if isSignedIn() && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notifId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'title', 'body', 'notifType', 'unread', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'body', 'notifType', 'unread', 'createdAt']) &&
+                         isValidNotification(incoming());
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(notifId) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidNotification(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['unread']);
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(notifId) && isOwner(userId);
+      }
+    }
+
+    match /transactions/{txId} {
+      allow get: if isSignedIn() && isValidId(txId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(txId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'reference', 'category', 'serviceCode', 'title',
+                         'beneficiary', 'provider', 'amountKobo', 'feeKobo',
+                         'balanceBeforeKobo', 'balanceAfterKobo', 'txType', 'status',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'reference', 'category', 'serviceCode', 'title',
+                         'beneficiary', 'provider', 'amountKobo', 'feeKobo',
+                         'balanceBeforeKobo', 'balanceAfterKobo', 'txType', 'status',
+                         'tokenOrPin', 'receiptNote', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTransaction(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(txId) &&
+                       isValidTransaction(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().reference == existing().reference &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'tokenOrPin', 'receiptNote', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /wallet_ledger/{ledgerId} {
+      allow get: if isSignedIn() && isValidId(ledgerId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(ledgerId) &&
+                       (incoming().userId == request.auth.uid || isAdmin()) &&
+                       incoming().keys().hasAll([
+                         'userId', 'reference', 'entryType', 'channel', 'gateway',
+                         'amountKobo', 'balanceBeforeKobo', 'balanceAfterKobo',
+                         'narration', 'verified', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'reference', 'entryType', 'channel', 'gateway',
+                         'amountKobo', 'balanceBeforeKobo', 'balanceAfterKobo',
+                         'narration', 'verified', 'createdAt'
+                       ]) &&
+                       isValidWalletLedger(incoming());
+      allow update, delete: if false;
+    }
+
+    match /service_catalog/{planId} {
+      allow get: if isSignedIn() && isValidId(planId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() &&
+                       isValidId(planId) &&
+                       incoming().keys().hasAll([
+                         'category', 'networkOrBiller', 'planCode', 'name', 'validity',
+                         'costPriceKobo', 'sellingPriceKobo', 'provider', 'active',
+                         'sortOrder', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'category', 'networkOrBiller', 'planCode', 'name', 'validity',
+                         'costPriceKobo', 'sellingPriceKobo', 'provider', 'active',
+                         'sortOrder', 'updatedAt'
+                       ]) &&
+                       isValidCatalogPlan(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(planId) &&
+                       isValidCatalogPlan(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'name', 'validity', 'costPriceKobo', 'sellingPriceKobo',
+                         'provider', 'active', 'sortOrder', 'updatedAt'
+                       ]);
+      allow delete: if isAdmin() && isValidId(planId);
+    }
+
+    match /service_providers/{providerId} {
+      allow get: if isSignedIn() && isValidId(providerId);
+      allow list: if isSignedIn();
+      allow create: if isAdmin() &&
+                       isValidId(providerId) &&
+                       incoming().keys().hasAll([
+                         'code', 'displayName', 'category', 'active',
+                         'priority', 'healthStatus', 'webhookEnabled', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'code', 'displayName', 'category', 'active',
+                         'priority', 'healthStatus', 'webhookEnabled', 'updatedAt'
+                       ]) &&
+                       isValidServiceProvider(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(providerId) &&
+                       isValidServiceProvider(incoming()) &&
+                       incoming().code == existing().code &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'active', 'priority', 'healthStatus', 'webhookEnabled', 'updatedAt'
+                       ]);
+      allow delete: if false;
+    }
+
+    match /complaints/{ticketId} {
+      allow get: if isSignedIn() && isValidId(ticketId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() &&
+                       isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().keys().hasAll([
+                         'userId', 'customerEmail', 'transactionRef',
+                         'subject', 'description', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'customerEmail', 'transactionRef',
+                         'subject', 'description', 'status', 'adminReply', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidComplaint(incoming());
+      allow update: if isAdmin() &&
+                       isValidId(ticketId) &&
+                       isValidComplaint(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /audit_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(logId) &&
+                       incoming().actorUid == request.auth.uid &&
+                       incoming().keys().hasAll(['actorUid', 'actorEmail', 'action', 'targetPath', 'details', 'createdAt']) &&
+                       incoming().keys().hasOnly(['actorUid', 'actorEmail', 'action', 'targetPath', 'details', 'createdAt']) &&
+                       isValidAuditLog(incoming());
+      allow update, delete: if false;
+    }
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+                               isValidId(adminUid) &&
+                               incoming().uid == adminUid &&
+                               incoming().keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+                               incoming().keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+                               isValidAdminMember(incoming());
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+  }
+}

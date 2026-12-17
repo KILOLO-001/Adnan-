@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Adnan Data</string>
+    <string name="admin_app_name">Adnan Data Admin</string>
+    <string name="tagline">Fast Nigerian VTU, Data, Bills &amp; Exam Pins</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_services">Services</string>
+    <string name="nav_wallet">Wallet</string>
+    <string name="nav_history">History</string>
+    <string name="nav_profile">Profile</string>
+    <string name="wallet_balance_label">Wallet Balance</string>
+    <string name="add_money">Add Money</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign Out</string>
+    <string name="verify_phone_title">Verify Nigerian Phone</string>
+    <string name="recent_transactions">Recent Transactions</string>
+    <string name="available_services">Available Services</string>
+    <string name="notifications_title">Notifications</string>
+    <string name="open_admin_dashboard">Open Adnan Data Admin</string>
+</resources>
